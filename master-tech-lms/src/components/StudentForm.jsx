@@ -1,3 +1,4 @@
+import { useCourseStore } from "../store/courseStore";
 import { useState } from "react";
 
 const emptyForm = { name: "", email: "", course: "", progress: 0, status: "Active" };
@@ -6,6 +7,7 @@ const inputClass =
   "w-full rounded border border-slate-700 bg-slate-800 px-3 py-2 outline-none focus:border-indigo-500";
 
 function StudentForm({ studentToEdit, onSubmit, onCancel }) {
+    const courses = useCourseStore((state) => state.courses);
   // Editing? Start from that student. Adding? Start empty.
   const [formData, setFormData] = useState(studentToEdit ?? emptyForm);
   const [error, setError] = useState("");
@@ -54,11 +56,12 @@ function StudentForm({ studentToEdit, onSubmit, onCancel }) {
       <div>
         <label htmlFor="course" className="mb-1 block text-sm text-slate-300">Course</label>
         <select id="course" name="course" required value={formData.course} onChange={handleChange} className={inputClass}>
-          <option value="">Select course</option>
-          <option value="Python">Python</option>
-          <option value="React">React</option>
-          <option value="Django">Django</option>
-          <option value="PostgreSQL">PostgreSQL</option>
+                    <option value="">Select course</option>
+          {courses.map((course) => (
+            <option key={course.id} value={course.title}>
+              {course.title}
+            </option>
+          ))}
         </select>
       </div>
 

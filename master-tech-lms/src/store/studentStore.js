@@ -1,21 +1,26 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-
-// Starting data, used only the first time (before anything is saved)
-const starterStudents = [
-  { id: 1, name: "Amara Okoye", email: "amara@example.com", course: "Python", progress: 85, status: "Active" },
-  { id: 2, name: "Daniel Reyes", email: "daniel@example.com", course: "React", progress: 60, status: "Active" },
-  { id: 3, name: "Hana Sato", email: "hana@example.com", course: "Django", progress: 100, status: "Completed" },
-  { id: 4, name: "Tobias Lindqvist", email: "tobias@example.com", course: "PostgreSQL", progress: 20, status: "Inactive" },
-  { id: 5, name: "Ngozi Eze", email: "ngozi@example.com", course: "Python", progress: 45, status: "Active" },
-  { id: 6, name: "Liam Carter", email: "liam@example.com", course: "React", progress: 10, status: "Inactive" },
-];
+import { getStudents } from "../services/api";
 
 export const useStudentStore = create(
-  // persist() saves the store to localStorage automatically
   persist(
     (set, get) => ({
-      students: starterStudents,
+      students: [],
+      loaded: false,      // saved: has the first load from the API happened?
+      loadStatus: "idle", // not saved: "idle" | "loading" | "error"
+
+      // Loads students from the API the first time only
+      fetchStudents: async () => {
+        if (get().loaded || get().loadStatus === "loading") return;
+
+        set({ loadStatus: "loading" });
+        try {
+          const students = await getStudents();
+          set({ students, loaded: true, loadStatus: "idle" });
+        } catch {
+          set({ loadStatus: "error" });
+        }
+      },
 
       addStudent: (student) => {
         const email = student.email.trim().toLowerCase();
@@ -24,7 +29,6 @@ export const useStudentStore = create(
           return { success: false, message: "A student with this email already exists." };
         }
 
-        // Next ID = highest existing ID + 1
         const nextId = Math.max(0, ...get().students.map((s) => s.id)) + 1;
         set((state) => ({
           students: [...state.students, { ...student, email, id: nextId }],
@@ -35,7 +39,6 @@ export const useStudentStore = create(
       updateStudent: (updated) => {
         const email = updated.email.trim().toLowerCase();
 
-        // Duplicate check ignores the student being edited
         if (get().students.some((s) => s.id !== updated.id && s.email.toLowerCase() === email)) {
           return { success: false, message: "A student with this email already exists." };
         }
@@ -51,6 +54,13 @@ export const useStudentStore = create(
       deleteStudent: (id) =>
         set((state) => ({ students: state.students.filter((s) => s.id !== id) })),
     }),
-    { name: "lms_students" } // the localStorage key
+    {
+      name: "lms_students",
+      version: 1,
+      // Save only the data, never the loading status
+      partialize: (state) => ({ students: state.students, loaded: state.loaded }),
+      // Data saved by the old version counts as already loaded, so it isn't overwritten
+      migrate: (saved) => ({ ...saved, loaded: true }),
+    }
   )
 );

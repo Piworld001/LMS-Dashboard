@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Table from "../components/Table";
 import StatusBadge from "../components/StatusBadge";
 import EmptyState from "../components/EmptyState";
+import LoadingSpinner from "../components/LoadingSpinner";
+import ErrorMessage from "../components/ErrorMessage";
 import Pagination from "../components/Pagination";
 import StudentForm from "../components/StudentForm";
 import { useStudentStore } from "../store/studentStore";
@@ -12,6 +14,9 @@ const statusOptions = ["All", "Active", "Completed", "Inactive"];
 
 function Students() {
   const students = useStudentStore((state) => state.students);
+  const loaded = useStudentStore((state) => state.loaded);
+  const loadStatus = useStudentStore((state) => state.loadStatus);
+  const fetchStudents = useStudentStore((state) => state.fetchStudents);
   const addStudent = useStudentStore((state) => state.addStudent);
   const updateStudent = useStudentStore((state) => state.updateStudent);
   const deleteStudent = useStudentStore((state) => state.deleteStudent);
@@ -21,6 +26,11 @@ function Students() {
   const [page, setPage] = useState(1);
   const [formOpen, setFormOpen] = useState(false);
   const [studentToEdit, setStudentToEdit] = useState(null);
+
+  // On first visit, load students from the API (does nothing once loaded)
+  useEffect(() => {
+    fetchStudents();
+  }, [fetchStudents]);
 
   function openAddForm() {
     setStudentToEdit(null);
@@ -37,7 +47,6 @@ function Students() {
     setStudentToEdit(null);
   }
 
-  // Called by the form. Returns the result so the form can show an error.
   function handleSubmit(student) {
     const result = studentToEdit ? updateStudent(student) : addStudent(student);
     if (result.success) {
@@ -54,7 +63,6 @@ function Students() {
     }
   }
 
-  // Columns live inside the component because the buttons need our handlers
   const columns = [
     { key: "name", label: "Name" },
     { key: "email", label: "Email" },
@@ -94,16 +102,42 @@ function Students() {
     },
   ];
 
-  // Filter, then paginate (same as before)
   const filtered = status === "All" ? students : students.filter((s) => s.status === status);
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  // If you delete the last row of the last page, step back instead of showing an empty page
   const currentPage = Math.min(page, totalPages);
   const visibleRows = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   function handleStatusChange(event) {
     setStatus(event.target.value);
     setPage(1);
+  }
+
+  // One of four things is shown: spinner, error, empty state, or the table
+  let content;
+  if (loadStatus === "error") {
+    content = <ErrorMessage />;
+  } else if (!loaded) {
+    content = <LoadingSpinner />;
+  } else if (filtered.length === 0) {
+    content = (
+      <EmptyState
+        title="No students found."
+        message={
+          students.length === 0
+            ? "Click + Add Student to create one."
+            : `There are no ${status.toLowerCase()} students.`
+        }
+      />
+    );
+  } else {
+    content = (
+      <>
+        <Table columns={columns} rows={visibleRows} />
+        {totalPages > 1 && (
+          <Pagination page={currentPage} totalPages={totalPages} onPageChange={setPage} />
+        )}
+      </>
+    );
   }
 
   return (
@@ -133,7 +167,6 @@ function Students() {
         </div>
       </div>
 
-      {/* The key makes React start a fresh form when you switch between students */}
       {formOpen && (
         <StudentForm
           key={studentToEdit?.id ?? "new"}
@@ -143,23 +176,7 @@ function Students() {
         />
       )}
 
-      {filtered.length === 0 ? (
-        <EmptyState
-          title="No students found."
-          message={
-            students.length === 0
-              ? "Click + Add Student to create one."
-              : `There are no ${status.toLowerCase()} students.`
-          }
-        />
-      ) : (
-        <>
-          <Table columns={columns} rows={visibleRows} />
-          {totalPages > 1 && (
-            <Pagination page={currentPage} totalPages={totalPages} onPageChange={setPage} />
-          )}
-        </>
-      )}
+      {content}
     </div>
   );
 }

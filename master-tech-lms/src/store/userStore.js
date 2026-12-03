@@ -1,10 +1,15 @@
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
-// A store is one shared box of data. Any component can read from it or update it.
-export const useUserStore = create((set) => ({
-  user: { name: "John Doe", email: "john@example.com", role: "Student" },
+export const useUserStore = create(
+  persist(
+    (set) => ({
+      user: { name: "John Doe", email: "john@example.com", role: "Student" },
 
-  // Merges the changes into the existing user
-  updateUser: (updates) =>
-    set((state) => ({ user: { ...state.user, ...updates } })),
-}));
+      // Merges the changes into the existing user
+      updateUser: (updates) =>
+        set((state) => ({ user: { ...state.user, ...updates } })),
+    }),
+    { name: "lms_user" } // localStorage key
+  )
+);

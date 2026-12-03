@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import Card from "../components/Card";
 import Table from "../components/Table";
 import StatusBadge from "../components/StatusBadge";
@@ -24,6 +25,11 @@ const activities = [
 
 function Dashboard() {
   const totalStudents = useStudentStore((state) => state.students.length);
+    const fetchStudents = useStudentStore((state) => state.fetchStudents);
+
+  useEffect(() => {
+    fetchStudents();
+  }, [fetchStudents]);
   const courses = useCourseStore((state) => state.courses);
   const activeCourses = courses.filter((course) => course.status === "Active").length;
 
