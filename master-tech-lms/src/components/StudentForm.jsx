@@ -18,9 +18,9 @@ function StudentForm({ studentToEdit, onSubmit, onCancel }) {
     setFormData({ ...formData, [name]: value });
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    const result = onSubmit({
+    const result = await onSubmit({
       ...formData,
       name: formData.name.trim(),
       progress: Number(formData.progress),

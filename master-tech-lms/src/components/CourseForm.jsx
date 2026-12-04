@@ -15,9 +15,9 @@ function CourseForm({ onSubmit, onCancel }) {
     setFormData({ ...formData, [name]: value });
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
-    const result = onSubmit({
+    const result = await onSubmit({
       ...formData,
       instructor: formData.instructor.trim(),
       duration: formData.duration.trim(),

@@ -1,21 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import CourseCard from "../components/CourseCard";
 import CourseForm from "../components/CourseForm";
 import EmptyState from "../components/EmptyState";
+import LoadingSpinner from "../components/LoadingSpinner";
+import ErrorMessage from "../components/ErrorMessage";
 import { useCourseStore } from "../store/courseStore";
 import { useToastStore } from "../store/toastStore";
 
 function Courses() {
   const courses = useCourseStore((state) => state.courses);
+  const loaded = useCourseStore((state) => state.loaded);
+  const loadStatus = useCourseStore((state) => state.loadStatus);
+  const fetchCourses = useCourseStore((state) => state.fetchCourses);
   const addCourse = useCourseStore((state) => state.addCourse);
   const showToast = useToastStore((state) => state.showToast);
 
   const [search, setSearch] = useState("");
   const [formOpen, setFormOpen] = useState(false);
 
-  // Called by the form. Returns the result so the form can show an error.
-  function handleSubmit(course) {
-    const result = addCourse(course);
+  useEffect(() => {
+    fetchCourses();
+  }, [fetchCourses]);
+
+  async function handleSubmit(course) {
+    const result = await addCourse(course);
     if (result.success) {
       showToast("Course added");
       setFormOpen(false);
@@ -31,7 +39,11 @@ function Courses() {
   );
 
   let content;
-  if (courses.length === 0) {
+  if (loadStatus === "error") {
+    content = <ErrorMessage />;
+  } else if (!loaded) {
+    content = <LoadingSpinner />;
+  } else if (courses.length === 0) {
     content = (
       <EmptyState
         title="No courses available."

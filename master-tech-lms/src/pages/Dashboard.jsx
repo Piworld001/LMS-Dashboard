@@ -27,11 +27,12 @@ function Dashboard() {
   const totalStudents = useStudentStore((state) => state.students.length);
     const fetchStudents = useStudentStore((state) => state.fetchStudents);
 
+    const fetchCourses = useCourseStore((state) => state.fetchCourses);
+
   useEffect(() => {
     fetchStudents();
-  }, [fetchStudents]);
-  const courses = useCourseStore((state) => state.courses);
-  const activeCourses = courses.filter((course) => course.status === "Active").length;
+    fetchCourses();
+  }, [fetchStudents, fetchCourses]);
 
   const stats = [
     { title: "Total Students", value: totalStudents.toLocaleString(), icon: "🎓" },

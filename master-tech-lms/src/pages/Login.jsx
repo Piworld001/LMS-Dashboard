@@ -2,14 +2,18 @@ import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { useToastStore } from "../store/toastStore";
+import { useUserStore } from "../store/userStore";
 
 function Login() {
   const { isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const showToast = useToastStore((state) => state.showToast);
+  const updateUser = useUserStore((state) => state.updateUser);
+
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState({});
-  const showToast = useToastStore((state) => state.showToast);
+  const [submitting, setSubmitting] = useState(false);
 
   // Already logged in? Skip the login page.
   if (isAuthenticated) {
@@ -18,21 +22,27 @@ function Login() {
 
   function validate() {
     const newErrors = {};
-    if (!email.includes("@")) newErrors.email = "Enter a valid email address.";
-    if (password.length < 6) newErrors.password = "Password must be at least 6 characters.";
+    if (!username.trim()) newErrors.username = "Enter your username.";
+    if (!password) newErrors.password = "Enter your password.";
     return newErrors;
   }
 
-  function handleSubmit(event) {
-    event.preventDefault(); // stop the browser reloading the page
+  async function handleSubmit(event) {
+    event.preventDefault();
     const newErrors = validate();
     setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) return;
 
-    // No errors? Log in, show a toast, and go to the dashboard.
-    if (Object.keys(newErrors).length === 0) {
-      login();
+    setSubmitting(true);
+    const result = await login(username.trim(), password);
+    setSubmitting(false);
+
+    if (result.success) {
+      updateUser({ name: username.trim() }); // show the real username in the navbar
       showToast("Welcome back!");
       navigate("/dashboard");
+    } else {
+      setErrors({ form: result.message });
     }
   }
 
@@ -44,20 +54,26 @@ function Login() {
         className="w-full max-w-sm space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-8"
       >
         <h1 className="text-2xl font-bold text-indigo-400">MASTER-TECH LMS</h1>
-        <p className="text-sm text-slate-400">Sign in to continue</p>
+        <p className="text-sm text-slate-400">Sign in with your Django account</p>
+
+        {errors.form && (
+          <p className="rounded bg-red-500/10 p-3 text-sm text-red-400" role="alert">
+            {errors.form}
+          </p>
+        )}
 
         <div>
-          <label htmlFor="email" className="mb-1 block text-sm text-slate-300">
-            Email
+          <label htmlFor="username" className="mb-1 block text-sm text-slate-300">
+            Username
           </label>
           <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            id="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
             className="w-full rounded border border-slate-700 bg-slate-800 px-3 py-2 outline-none focus:border-indigo-500"
           />
-          {errors.email && <p className="mt-1 text-sm text-red-400">{errors.email}</p>}
+          {errors.username && <p className="mt-1 text-sm text-red-400">{errors.username}</p>}
         </div>
 
         <div>
@@ -69,6 +85,7 @@ function Login() {
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
             className="w-full rounded border border-slate-700 bg-slate-800 px-3 py-2 outline-none focus:border-indigo-500"
           />
           {errors.password && <p className="mt-1 text-sm text-red-400">{errors.password}</p>}
@@ -76,14 +93,11 @@ function Login() {
 
         <button
           type="submit"
-          className="w-full rounded bg-indigo-600 py-2 font-semibold transition hover:bg-indigo-500"
+          disabled={submitting}
+          className="w-full rounded bg-indigo-600 py-2 font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-60"
         >
-          Sign In
+          {submitting ? "Signing in..." : "Sign In"}
         </button>
-
-        <p className="text-center text-xs text-slate-500">
-          Demo login: any valid email and a password of 6+ characters.
-        </p>
       </form>
     </main>
   );

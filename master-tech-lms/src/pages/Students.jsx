@@ -8,6 +8,7 @@ import Pagination from "../components/Pagination";
 import StudentForm from "../components/StudentForm";
 import { useStudentStore } from "../store/studentStore";
 import { useToastStore } from "../store/toastStore";
+import { useCourseStore } from "../store/courseStore";
 
 const PAGE_SIZE = 5;
 const statusOptions = ["All", "Active", "Completed", "Inactive"];
@@ -21,6 +22,7 @@ function Students() {
   const updateStudent = useStudentStore((state) => state.updateStudent);
   const deleteStudent = useStudentStore((state) => state.deleteStudent);
   const showToast = useToastStore((state) => state.showToast);
+    const fetchCourses = useCourseStore((state) => state.fetchCourses);
 
   const [status, setStatus] = useState("All");
   const [page, setPage] = useState(1);
@@ -30,7 +32,8 @@ function Students() {
   // On first visit, load students from the API (does nothing once loaded)
   useEffect(() => {
     fetchStudents();
-  }, [fetchStudents]);
+    fetchCourses();
+  }, [fetchStudents, fetchCourses]);
 
   function openAddForm() {
     setStudentToEdit(null);
@@ -47,8 +50,10 @@ function Students() {
     setStudentToEdit(null);
   }
 
-  function handleSubmit(student) {
-    const result = studentToEdit ? updateStudent(student) : addStudent(student);
+    async function handleSubmit(student) {
+    const result = studentToEdit
+      ? await updateStudent(student)
+      : await addStudent(student);
     if (result.success) {
       showToast(studentToEdit ? "Student updated" : "Student added");
       closeForm();
@@ -56,11 +61,10 @@ function Students() {
     return result;
   }
 
-  function handleDelete(student) {
-    if (window.confirm(`Delete ${student.name}?`)) {
-      deleteStudent(student.id);
-      showToast("Student deleted");
-    }
+  async function handleDelete(student) {
+    if (!window.confirm(`Delete ${student.name}?`)) return;
+    const result = await deleteStudent(student.id);
+    showToast(result.success ? "Student deleted" : "Could not delete student");
   }
 
   const columns = [
