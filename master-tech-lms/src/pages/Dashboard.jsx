@@ -25,14 +25,17 @@ const activities = [
 
 function Dashboard() {
   const totalStudents = useStudentStore((state) => state.students.length);
-    const fetchStudents = useStudentStore((state) => state.fetchStudents);
+  const fetchStudents = useStudentStore((state) => state.fetchStudents);
+  const courses = useCourseStore((state) => state.courses);
+  const fetchCourses = useCourseStore((state) => state.fetchCourses);
 
-    const fetchCourses = useCourseStore((state) => state.fetchCourses);
-
+  // Load both lists from Django when the dashboard opens
   useEffect(() => {
     fetchStudents();
     fetchCourses();
   }, [fetchStudents, fetchCourses]);
+
+  const activeCourses = courses.filter((course) => course.status === "Active").length;
 
   const stats = [
     { title: "Total Students", value: totalStudents.toLocaleString(), icon: "🎓" },
