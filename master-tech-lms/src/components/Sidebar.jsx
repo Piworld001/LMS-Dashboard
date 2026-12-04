@@ -45,6 +45,19 @@ function Sidebar({ open, onClose }) {
             {link.label}
           </NavLink>
         ))}
+
+        {/* Dev only: opens the Django admin in a new tab.
+            Hidden on the deployed site, where it would point at your own laptop. */}
+        {import.meta.env.DEV && (
+          <a
+            href="http://127.0.0.1:8000/admin/"
+            target="_blank"
+            rel="noreferrer"
+            className="rounded px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-800 hover:text-slate-100"
+          >
+            Admin Panel ↗
+          </a>
+        )}
       </nav>
 
       <button
